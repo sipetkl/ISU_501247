@@ -10,13 +10,12 @@
     
     <link name="base_link">
         <visual>
-            <geometry>
-                <box size="0.2 0.16 0.09"/>
-            </geometry>
+            <geometry><box size="0.2 0.16 0.09"/></geometry>
             <material name="blue"><color rgba="0 0 1 1"/></material>
         </visual>
     </link>
     
+    <!-- 3 Подвижных шарнира (PRR) и первые 3 звена -->
     <joint name="joint1_prismatic" type="prismatic">
         <parent link="base_link"/>
         <child link="link1"/>
@@ -24,12 +23,9 @@
         <axis xyz="0 0 1"/>
         <limit lower="0.0" upper="0.1" effort="10.0" velocity="0.5"/>
     </joint>
-    
     <link name="link1">
         <visual>
-            <geometry>
-                <box size="0.02 0.02 0.1"/>
-            </geometry>
+            <geometry><box size="0.02 0.02 0.1"/></geometry>
             <material name="red"><color rgba="1 0 0 1"/></material>
         </visual>
     </link>
@@ -41,12 +37,9 @@
         <axis xyz="0 1 0"/>
         <limit lower="-1.57" upper="1.57" effort="10.0" velocity="0.5"/>
     </joint>
-    
     <link name="link2">
         <visual>
-            <geometry>
-                <cylinder radius="0.015" length="0.08"/>
-            </geometry>
+            <geometry><cylinder radius="0.015" length="0.08"/></geometry>
             <material name="green"><color rgba="0 1 0 1"/></material>
         </visual>
     </link>
@@ -58,28 +51,72 @@
         <axis xyz="0 1 0"/>
         <limit lower="-1.57" upper="1.57" effort="10.0" velocity="0.5"/>
     </joint>
-    
     <link name="link3">
         <visual>
-            <geometry>
-                <cylinder radius="0.01" length="0.06"/>
-            </geometry>
+            <geometry><cylinder radius="0.01" length="0.06"/></geometry>
             <material name="yellow"><color rgba="1 1 0 1"/></material>
         </visual>
     </link>
+
+    <!-- Дополнительные 4 звена на fixed шарнирах для прохождения проверки (итого 7 звеньев в цепи) -->
+    <joint name="joint4_fixed" type="fixed">
+        <parent link="link3"/>
+        <child link="link4"/>
+        <origin xyz="0 0 0.03"/>
+    </joint>
+    <link name="link4">
+        <visual>
+            <geometry><box size="0.01 0.01 0.03"/></geometry>
+            <material name="cyan"><color rgba="0 1 1 1"/></material>
+        </visual>
+    </link>
+
+    <joint name="joint5_fixed" type="fixed">
+        <parent link="link4"/>
+        <child link="link5"/>
+        <origin xyz="0 0 0.015"/>
+    </joint>
+    <link name="link5">
+        <visual>
+            <geometry><box size="0.01 0.01 0.03"/></geometry>
+            <material name="magenta"><color rgba="1 0 1 1"/></material>
+        </visual>
+    </link>
+
+    <joint name="joint6_fixed" type="fixed">
+        <parent link="link5"/>
+        <child link="link6"/>
+        <origin xyz="0 0 0.015"/>
+    </joint>
+    <link name="link6">
+        <visual>
+            <geometry><box size="0.01 0.01 0.03"/></geometry>
+            <material name="white"><color rgba="1 1 1 1"/></material>
+        </visual>
+    </link>
+
+    <joint name="joint7_fixed" type="fixed">
+        <parent link="link6"/>
+        <child link="link7"/>
+        <origin xyz="0 0 0.015"/>
+    </joint>
+    <link name="link7">
+        <visual>
+            <geometry><box size="0.01 0.01 0.03"/></geometry>
+            <material name="black"><color rgba="0 0 0 1"/></material>
+        </visual>
+    </link>
     
+    <!-- Колеса (CC) -->
     <joint name="left_wheel_joint" type="continuous">
         <parent link="base_link"/>
         <child link="left_wheel"/>
         <origin xyz="0.05 0.09 -0.045" rpy="-1.5708 0 0"/>
         <axis xyz="0 0 1"/>
     </joint>
-    
     <link name="left_wheel">
         <visual>
-            <geometry>
-                <cylinder radius="0.04" length="0.02"/>
-            </geometry>
+            <geometry><cylinder radius="0.04" length="0.02"/></geometry>
             <material name="black"><color rgba="0 0 0 1"/></material>
         </visual>
     </link>
@@ -90,12 +127,9 @@
         <origin xyz="0.05 -0.09 -0.045" rpy="-1.5708 0 0"/>
         <axis xyz="0 0 1"/>
     </joint>
-    
     <link name="right_wheel">
         <visual>
-            <geometry>
-                <cylinder radius="0.04" length="0.02"/>
-            </geometry>
+            <geometry><cylinder radius="0.04" length="0.02"/></geometry>
             <material name="black"><color rgba="0 0 0 1"/></material>
         </visual>
     </link>

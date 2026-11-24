@@ -15,7 +15,6 @@
         </visual>
     </link>
     
-    <!-- 3 Подвижных шарнира (PRR) и первые 3 звена -->
     <joint name="joint1_prismatic" type="prismatic">
         <parent link="base_link"/>
         <child link="link1"/>
@@ -58,7 +57,6 @@
         </visual>
     </link>
 
-    <!-- Дополнительные 4 звена на fixed шарнирах для прохождения проверки (итого 7 звеньев в цепи) -->
     <joint name="joint4_fixed" type="fixed">
         <parent link="link3"/>
         <child link="link4"/>
@@ -107,7 +105,6 @@
         </visual>
     </link>
     
-    <!-- Колеса (CC) -->
     <joint name="left_wheel_joint" type="continuous">
         <parent link="base_link"/>
         <child link="left_wheel"/>

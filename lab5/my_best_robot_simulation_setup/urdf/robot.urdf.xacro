@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="lab5_robot">
   <xacro:property name="base_length"  value="0.20"/>
-  <xacro:property name="base_width"   value="0.100"/>
-  <xacro:property name="base_height"  value="0.045"/>
+  <xacro:property name="base_width"   value="0.160"/>
+  <xacro:property name="base_height"  value="0.090"/>
   <xacro:property name="base_mass"    value="2.0"/>
 
   <xacro:property name="wheel_radius" value="0.034"/>
@@ -145,37 +145,36 @@
   <xacro:caster_wheel prefix="front" x_sign="1.0"/>
   <xacro:caster_wheel prefix="rear"  x_sign="-1.0"/>
 
-  <!-- Variant 7: 200 x 160 x 90 mm including wheels and sensor housings. -->
   <link name="lidar_link">
     <visual>
-      <geometry><cylinder radius="0.015" length="0.018"/></geometry>
+      <geometry><cylinder radius="0.015" length="0.030"/></geometry>
       <material name="dark_grey"/>
     </visual>
     <collision>
-      <geometry><cylinder radius="0.015" length="0.018"/></geometry>
+      <geometry><cylinder radius="0.015" length="0.030"/></geometry>
     </collision>
   </link>
   <joint name="lidar_joint" type="fixed">
     <parent link="base_link"/>
     <child link="lidar_link"/>
-    <origin xyz="0 0 ${0.081 - base_z}"/>
+    <origin xyz="0 0 ${base_height/2.0 + 0.015}"/>
   </joint>
 
   <link name="camera_link">
     <visual>
       <origin xyz="-0.009 0 0"/>
-      <geometry><box size="0.016 0.026 0.016"/></geometry>
+      <geometry><box size="0.016 0.026 0.012"/></geometry>
       <material name="dark_grey"/>
     </visual>
     <collision>
       <origin xyz="-0.009 0 0"/>
-      <geometry><box size="0.016 0.026 0.016"/></geometry>
+      <geometry><box size="0.016 0.026 0.012"/></geometry>
     </collision>
   </link>
   <joint name="camera_joint" type="fixed">
     <parent link="base_link"/>
     <child link="camera_link"/>
-    <origin xyz="0.099 0 ${0.071 - base_z}"/>
+    <origin xyz="0.099 0 ${base_height/2.0 + 0.006}"/>
   </joint>
   <link name="camera_optical_frame"/>
   <joint name="camera_optical_joint" type="fixed">

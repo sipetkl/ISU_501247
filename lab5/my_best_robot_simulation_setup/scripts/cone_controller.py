@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Find the orange cone with the camera and stop using the LiDAR."""
 
 import math
 from time import monotonic
@@ -16,12 +15,13 @@ from sensor_msgs.msg import Image, LaserScan
 
 
 class ConeController(Node):
-    """Publish velocity commands while both sensor streams are fresh."""
-
     SENSOR_TIMEOUT = 0.75
     STOP_DISTANCE = 0.28
-    CORRIDOR_HALF_WIDTH = 0.11
-    FRONT_HALF_ANGLE = math.radians(30)
+    UNKNOWN_OBSTACLE_STOP_DISTANCE = 0.45
+    RELEASE_MARGIN = 0.04
+    SLOW_DISTANCE = 0.85
+    CORRIDOR_HALF_WIDTH = 0.14
+    FRONT_HALF_ANGLE = math.radians(35)
     ALIGNMENT_TOLERANCE = 0.12
     MAX_LINEAR_SPEED = 0.22
 
@@ -33,9 +33,8 @@ class ConeController(Node):
         self.bearing_error = None
         self.front_distance = math.inf
         self.state = ''
-        self.arrived = False
+        self.blocked = False
 
-        # Keep the latest sensor message when callbacks cannot keep up.
         sensor_qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
         self.create_subscription(Image, '/camera/image_raw', self.on_image, sensor_qos)
         self.create_subscription(LaserScan, '/scan', self.on_scan, sensor_qos)
@@ -43,7 +42,6 @@ class ConeController(Node):
         self.create_timer(0.1, self.control, clock=Clock(clock_type=ClockType.STEADY_TIME))
 
     def on_image(self, message):
-        """Measure where the largest orange region lies in the image."""
         try:
             image = self.bridge.imgmsg_to_cv2(message, desired_encoding='bgr8')
             small = cv2.resize(image, (256, 240), interpolation=cv2.INTER_AREA)
@@ -63,7 +61,6 @@ class ConeController(Node):
         self.image_time = monotonic()
 
     def on_scan(self, message):
-        """Find the closest forward projection within the robot's path."""
         if not message.ranges or message.angle_increment <= 0:
             return
         first = max(0, math.ceil(
@@ -72,6 +69,9 @@ class ConeController(Node):
         last = min(len(message.ranges) - 1, math.floor(
             (self.FRONT_HALF_ANGLE - message.angle_min) / message.angle_increment
         ))
+        if first > last:
+            return
+
         self.front_distance = math.inf
         for index in range(first, last + 1):
             distance = message.ranges[index]
@@ -85,37 +85,47 @@ class ConeController(Node):
         self.scan_time = monotonic()
 
     def control(self):
-        """Search, align, approach and hold a permanent stop on arrival."""
         command = Twist()
         now = monotonic()
-        if self.arrived:
-            state = 'ARRIVED'
-        elif any(
+        if any(
             timestamp is None or now - timestamp > self.SENSOR_TIMEOUT
             for timestamp in (self.image_time, self.scan_time)
         ):
             state = 'WAITING_FOR_SENSORS'
-        elif self.bearing_error is None:
-            state = 'SEARCH'
-            command.angular.z = 0.42
-        elif abs(self.bearing_error) > self.ALIGNMENT_TOLERANCE:
-            state = 'ALIGN'
-            command.angular.z = max(-0.7, min(0.7, 1.5 * self.bearing_error))
-        elif self.front_distance <= self.STOP_DISTANCE:
-            state = 'ARRIVED'
-            self.arrived = True
         else:
-            state = 'APPROACH'
-            command.angular.z = 1.3 * self.bearing_error
-            command.linear.x = min(
-                self.MAX_LINEAR_SPEED, max(0.035, (self.front_distance - self.STOP_DISTANCE) * 0.9)
-            )
+            state = self.choose_command(command)
 
         if state != self.state:
-            details = f' ({self.front_distance:.3f} m from LiDAR)' if state == 'ARRIVED' else ''
+            details = ''
+            if state in ('ARRIVED', 'BLOCKED'):
+                details = f' ({self.front_distance:.3f} m from LiDAR)'
             self.get_logger().info(f'{state}{details}')
             self.state = state
         self.velocity.publish(command)
+
+    def choose_command(self, command):
+        bearing = self.bearing_error
+        centered = bearing is not None and abs(bearing) <= self.ALIGNMENT_TOLERANCE
+        stop_distance = self.STOP_DISTANCE if centered else self.UNKNOWN_OBSTACLE_STOP_DISTANCE
+        release_margin = self.RELEASE_MARGIN if self.blocked else 0.0
+        self.blocked = self.front_distance <= stop_distance + release_margin
+        if self.blocked:
+            return 'ARRIVED' if centered else 'BLOCKED'
+
+        speed_scale = min(
+            1.0, (self.front_distance - stop_distance) / (self.SLOW_DISTANCE - stop_distance)
+        )
+        if bearing is None:
+            command.linear.x = 0.08 * speed_scale
+            command.angular.z = 0.42 * speed_scale
+            return 'SEARCH'
+        if not centered:
+            command.angular.z = max(-0.7, min(0.7, 1.5 * bearing)) * speed_scale
+            return 'ALIGN'
+
+        command.linear.x = max(0.035, self.MAX_LINEAR_SPEED * speed_scale)
+        command.angular.z = 1.3 * bearing * speed_scale
+        return 'APPROACH'
 
 
 def main():

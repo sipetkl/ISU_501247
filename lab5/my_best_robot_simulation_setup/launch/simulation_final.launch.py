@@ -1,5 +1,3 @@
-"""Start the Lab 5 world, robot, ROS interfaces and optional viewers."""
-
 from pathlib import Path
 from shlex import quote
 
@@ -22,7 +20,6 @@ def generate_launch_description():
     use_sim_time = {'use_sim_time': True}
     gui = LaunchConfiguration('gui')
     headless_rendering = LaunchConfiguration('headless_rendering')
-    # Prefer GLX on a desktop. EGL is available for hosts without an X display.
     server_args = PythonExpression([
         "'' if '", gui, "'.lower() in ('true', '1') else ",
         "('-s --headless-rendering ' if '", headless_rendering,

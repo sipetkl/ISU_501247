@@ -15,11 +15,12 @@ from sensor_msgs.msg import Image, LaserScan
 
 
 class ConeController(Node):
-    SENSOR_TIMEOUT = 0.75
+    SCAN_TIMEOUT = 1.5
+    IMAGE_TIMEOUT = 0.75
     STOP_DISTANCE = 0.28
-    UNKNOWN_OBSTACLE_STOP_DISTANCE = 0.45
+    UNKNOWN_OBSTACLE_STOP_DISTANCE = 0.80
     RELEASE_MARGIN = 0.04
-    SLOW_DISTANCE = 0.85
+    SLOW_DISTANCE = 1.0
     CORRIDOR_HALF_WIDTH = 0.14
     FRONT_HALF_ANGLE = math.radians(35)
     ALIGNMENT_TOLERANCE = 0.12
@@ -87,13 +88,13 @@ class ConeController(Node):
     def control(self):
         command = Twist()
         now = monotonic()
-        if any(
-            timestamp is None or now - timestamp > self.SENSOR_TIMEOUT
-            for timestamp in (self.image_time, self.scan_time)
-        ):
-            state = 'WAITING_FOR_SENSORS'
+        if self.scan_time is None or now - self.scan_time > self.SCAN_TIMEOUT:
+            state = 'WAITING_FOR_SCAN'
         else:
-            state = self.choose_command(command)
+            bearing = self.bearing_error
+            if self.image_time is None or now - self.image_time > self.IMAGE_TIMEOUT:
+                bearing = None
+            state = self.choose_command(command, bearing)
 
         if state != self.state:
             details = ''
@@ -103,8 +104,7 @@ class ConeController(Node):
             self.state = state
         self.velocity.publish(command)
 
-    def choose_command(self, command):
-        bearing = self.bearing_error
+    def choose_command(self, command, bearing):
         centered = bearing is not None and abs(bearing) <= self.ALIGNMENT_TOLERANCE
         stop_distance = self.STOP_DISTANCE if centered else self.UNKNOWN_OBSTACLE_STOP_DISTANCE
         release_margin = self.RELEASE_MARGIN if self.blocked else 0.0
@@ -117,8 +117,7 @@ class ConeController(Node):
         )
         if bearing is None:
             command.linear.x = 0.08 * speed_scale
-            command.angular.z = 0.42 * speed_scale
-            return 'SEARCH'
+            return 'SEEK'
         if not centered:
             command.angular.z = max(-0.7, min(0.7, 1.5 * bearing)) * speed_scale
             return 'ALIGN'

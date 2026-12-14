@@ -84,7 +84,7 @@
 
     <model name="traffic_cone">
       <static>true</static>
-      <pose>1.55 1.30 0 0 0 0</pose>
+      <pose>1.65 0.55 0 0 0 0</pose>
       <link name="cone_link">
         <collision name="foot_collision">
           <pose>0 0 0.009 0 0 0</pose>
